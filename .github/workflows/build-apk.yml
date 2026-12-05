@@ -20,7 +20,7 @@ jobs:
           wget -q https://github.com/Zephyruso/zashboard/releases/latest/download/dist-firasans-only.zip
           unzip -q dist-firasans-only.zip
           mv dist zashboard-dist
-          
+
           if [ ! -f "zashboard-dist/index.html" ]; then
             echo "ERROR: index.html not found!"
             exit 1
@@ -45,14 +45,11 @@ jobs:
 
       - name: Prepare app icon before Capacitor setup
         run: |
-          # 安装 imagemagick 用于图标处理
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
 
-          # 创建图标目录
           mkdir -p resources
 
-          # 使用 Zashboard 的图标创建一个 1024x1024 的标准图标
           if [ -f "zashboard-dist/pwa-512x512.png" ]; then
             convert zashboard-dist/pwa-512x512.png -resize 1024x1024 resources/icon.png
           elif [ -f "zashboard-dist/pwa-192x192.png" ]; then
@@ -87,33 +84,28 @@ jobs:
         run: |
           echo "=== Forcing icon replacement for Zashboard ==="
 
-          # 检查源图标是否存在
           if [ ! -f "resources/icon.png" ]; then
             echo "WARNING: Source icon not found, using default Capacitor icon"
             ls -la resources/
           else
-            # 手动生成所有需要的图标尺寸
             convert resources/icon.png -resize 48x48 /tmp/icon-48.png
             convert resources/icon.png -resize 72x72 /tmp/icon-72.png
             convert resources/icon.png -resize 96x96 /tmp/icon-96.png
             convert resources/icon.png -resize 144x144 /tmp/icon-144.png
             convert resources/icon.png -resize 192x192 /tmp/icon-192.png
 
-            # 强制替换所有 mipmap 目录中的图标
             cp /tmp/icon-48.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
             cp /tmp/icon-72.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
             cp /tmp/icon-96.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
             cp /tmp/icon-144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
             cp /tmp/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
-            # 同时替换圆形图标
             cp /tmp/icon-48.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
             cp /tmp/icon-72.png android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
             cp /tmp/icon-96.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
             cp /tmp/icon-144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
             cp /tmp/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
-            # 处理adaptive图标 (Android 8.0+)
             mkdir -p android/app/src/main/res/mipmap-anydpi-v26
 
             printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
@@ -130,9 +122,7 @@ jobs:
               '</adaptive-icon>' \
               > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-            # 创建背景颜色资源
             mkdir -p android/app/src/main/res/values
-            # 删除 Capacitor 自动生成的 ic_launcher_background.xml 以避免资源冲突
             rm -f android/app/src/main/res/values/ic_launcher_background.xml
             printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
               '<resources>' \
@@ -140,7 +130,6 @@ jobs:
               '</resources>' \
               > android/app/src/main/res/values/colors.xml
 
-            # 创建前景图标（使用最大的图标作为前景）
             mkdir -p android/app/src/main/res/mipmap
             cp /tmp/icon-192.png android/app/src/main/res/mipmap/ic_launcher_foreground.png
           fi
@@ -150,20 +139,16 @@ jobs:
 
       - name: Update version numbers
         run: |
-          # 获取上游 Zashboard 的版本号
           UPSTREAM_VERSION=$(curl -s https://raw.githubusercontent.com/Zephyruso/zashboard/main/package.json | grep -oP '"version":\s*"\K[^"]+')
 
-          # 将版本号转换为 versionCode (例如: 2.0.0 -> 200000)
           MAJOR=$(echo $UPSTREAM_VERSION | cut -d. -f1)
           MINOR=$(echo $UPSTREAM_VERSION | cut -d. -f2)
           PATCH=$(echo $UPSTREAM_VERSION | cut -d. -f3)
           BASE_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
 
-          # versionCode = 基础版本号 + 构建编号 (确保每次构建都是唯一的)
           VERSION_CODE=$((BASE_CODE * 1000 + ${{ github.run_number }}))
           VERSION_NAME="$UPSTREAM_VERSION-build${{ github.run_number }}"
 
-          # 更新 build.gradle 中的版本号
           sed -i "s/versionCode [0-9]*/versionCode $VERSION_CODE/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
 
@@ -216,7 +201,6 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      # 改为构建Release APK
       - name: Build Release APK
         run: |
           cd android
@@ -225,7 +209,7 @@ jobs:
         timeout-minutes: 15
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: zashboard-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
@@ -269,14 +253,11 @@ jobs:
 
       - name: Prepare app icon before Capacitor setup
         run: |
-          # 安装 imagemagick 用于图标处理
           sudo apt-get update -qq
           sudo apt-get install -y imagemagick
 
-          # 创建图标目录
           mkdir -p resources
 
-          # 使用 MetaCubeX 的图标创建一个 1024x1024 的标准图标
           if [ -f "metacubex-dist/pwa-512x512.png" ]; then
             convert metacubex-dist/pwa-512x512.png -resize 1024x1024 resources/icon.png
           elif [ -f "metacubex-dist/pwa-192x192.png" ]; then
@@ -311,33 +292,28 @@ jobs:
         run: |
           echo "=== Forcing icon replacement for MetaCubeX ==="
 
-          # 检查源图标是否存在
           if [ ! -f "resources/icon.png" ]; then
             echo "WARNING: Source icon not found, using default Capacitor icon"
             ls -la resources/
           else
-            # 手动生成所有需要的图标尺寸
             convert resources/icon.png -resize 48x48 /tmp/icon-48.png
             convert resources/icon.png -resize 72x72 /tmp/icon-72.png
             convert resources/icon.png -resize 96x96 /tmp/icon-96.png
             convert resources/icon.png -resize 144x144 /tmp/icon-144.png
             convert resources/icon.png -resize 192x192 /tmp/icon-192.png
 
-            # 强制替换所有 mipmap 目录中的图标
             cp /tmp/icon-48.png android/app/src/main/res/mipmap-mdpi/ic_launcher.png
             cp /tmp/icon-72.png android/app/src/main/res/mipmap-hdpi/ic_launcher.png
             cp /tmp/icon-96.png android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
             cp /tmp/icon-144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
             cp /tmp/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
 
-            # 同时替换圆形图标
             cp /tmp/icon-48.png android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png
             cp /tmp/icon-72.png android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png
             cp /tmp/icon-96.png android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png
             cp /tmp/icon-144.png android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png
             cp /tmp/icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png
 
-            # 处理adaptive图标 (Android 8.0+)
             mkdir -p android/app/src/main/res/mipmap-anydpi-v26
 
             printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
@@ -354,9 +330,7 @@ jobs:
               '</adaptive-icon>' \
               > android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml
 
-            # 创建背景颜色资源
             mkdir -p android/app/src/main/res/values
-            # 删除 Capacitor 自动生成的 ic_launcher_background.xml 以避免资源冲突
             rm -f android/app/src/main/res/values/ic_launcher_background.xml
             printf '%s\n' '<?xml version="1.0" encoding="utf-8"?>' \
               '<resources>' \
@@ -364,7 +338,6 @@ jobs:
               '</resources>' \
               > android/app/src/main/res/values/colors.xml
 
-            # 创建前景图标（使用最大的图标作为前景）
             mkdir -p android/app/src/main/res/mipmap
             cp /tmp/icon-192.png android/app/src/main/res/mipmap/ic_launcher_foreground.png
           fi
@@ -374,20 +347,16 @@ jobs:
 
       - name: Update version numbers
         run: |
-          # 获取上游 MetaCubeX 的版本号
           UPSTREAM_VERSION=$(curl -sL https://raw.githubusercontent.com/MetaCubeX/metacubexd/main/package.json | grep -oP '"version":\s*"\K[^"]+')
 
-          # 将版本号转换为 versionCode (例如: 2.0.0 -> 200000)
           MAJOR=$(echo $UPSTREAM_VERSION | cut -d. -f1)
           MINOR=$(echo $UPSTREAM_VERSION | cut -d. -f2)
           PATCH=$(echo $UPSTREAM_VERSION | cut -d. -f3)
           BASE_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
 
-          # versionCode = 基础版本号 + 构建编号 (确保每次构建都是唯一的)
           VERSION_CODE=$((BASE_CODE * 1000 + ${{ github.run_number }}))
           VERSION_NAME="$UPSTREAM_VERSION-build${{ github.run_number }}"
 
-          # 更新 build.gradle 中的版本号
           sed -i "s/versionCode [0-9]*/versionCode $VERSION_CODE/" android/app/build.gradle
           sed -i "s/versionName \"[^\"]*\"/versionName \"$VERSION_NAME\"/" android/app/build.gradle
 
@@ -448,7 +417,7 @@ jobs:
         timeout-minutes: 15
 
       - name: Upload APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: metacubex-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
@@ -459,16 +428,18 @@ jobs:
     runs-on: ubuntu-latest
     needs: [build-zashboard, build-metacubex]
     if: github.ref == 'refs/heads/main'
+    permissions:
+      contents: write
 
     steps:
       - name: Download Zashboard APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: zashboard-android-release
           path: ./apks/zashboard
 
       - name: Download MetaCubeX APK
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v5
         with:
           name: metacubex-android-release
           path: ./apks/metacubex
@@ -490,52 +461,53 @@ jobs:
           ls -lh apks/
 
       - name: Create Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ github.run_number }}
-          name: Android APKs Build ${{ github.run_number }}
-          body: |
-            🚀 **Android APK Release**
-
-            本次构建包含两个独立的 APK：
-
-            ## 📦 Zashboard APK
-            - **文件名**: `zashboard-v${{ steps.versions.outputs.zashboard }}-release.apk`
-            - **上游版本**: ${{ steps.versions.outputs.zashboard }}
-            - **应用 ID**: com.zashboard.app
-            - **项目地址**: [Zashboard](https://github.com/Zephyruso/zashboard)
-
-            ## 📦 MetaCubeX APK
-            - **文件名**: `metacubex-v${{ steps.versions.outputs.metacubex }}-release.apk`
-            - **上游版本**: ${{ steps.versions.outputs.metacubex }}
-            - **应用 ID**: com.metacubex.app
-            - **项目地址**: [MetaCubeX Dashboard](https://github.com/MetaCubeX/metacubexd)
-
-            ---
-
-            ### 📝 通用信息
-            - **构建编号**: #${{ github.run_number }}
-            - **构建类型**: Release (已优化)
-            - **签名方式**: 使用 GitHub Secrets 中的安全密钥库签名
-            - **网络支持**: HTTP 和 HTTPS 均支持
-
-            ### 📥 安装说明
-            - **新用户**: 下载对应的 APK 文件并安装
-            - **老用户**: 可以直接升级，无需卸载旧版本
-            - **注意**: 版本号会自动同步上游项目的发布版本
-
-            ### ⚙️ 配置说明
-            安装后需要连接到你的 Mihomo/Clash 服务器：
-            - **服务器地址**: `http://YOUR_IP:9090` (HTTP) 或 `https://YOUR_IP:9443` (HTTPS)
-            - **Secret**: （如已配置则填写）
-
-            ### 🔐 安全性
-            - 所有 APK 均使用加密密钥库签名
-            - 支持明文流量（usesCleartextTraffic）以兼容 HTTP 连接
-          files: |
-            apks/zashboard-v${{ steps.versions.outputs.zashboard }}-release.apk
-            apks/metacubex-v${{ steps.versions.outputs.metacubex }}-release.apk
-          draft: false
-          prerelease: false
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cat > release_notes.md << 'EOF'
+          🚀 **Android APK Release**
+
+          本次构建包含两个独立的 APK：
+
+          ## 📦 Zashboard APK
+          - **文件名**: `zashboard-v${{ steps.versions.outputs.zashboard }}-release.apk`
+          - **上游版本**: ${{ steps.versions.outputs.zashboard }}
+          - **应用 ID**: com.zashboard.app
+          - **项目地址**: [Zashboard](https://github.com/Zephyruso/zashboard)
+
+          ## 📦 MetaCubeX APK
+          - **文件名**: `metacubex-v${{ steps.versions.outputs.metacubex }}-release.apk`
+          - **上游版本**: ${{ steps.versions.outputs.metacubex }}
+          - **应用 ID**: com.metacubex.app
+          - **项目地址**: [MetaCubeX Dashboard](https://github.com/MetaCubeX/metacubexd)
+
+          ---
+
+          ### 📝 通用信息
+          - **构建编号**: #${{ github.run_number }}
+          - **构建类型**: Release (已优化)
+          - **签名方式**: 使用 GitHub Secrets 中的安全密钥库签名
+          - **网络支持**: HTTP 和 HTTPS 均支持
+
+          ### 📥 安装说明
+          - **新用户**: 下载对应的 APK 文件并安装
+          - **老用户**: 可以直接升级，无需卸载旧版本
+          - **注意**: 版本号会自动同步上游项目的发布版本
+
+          ### ⚙️ 配置说明
+          安装后需要连接到你的 Mihomo/Clash 服务器：
+          - **服务器地址**: `http://YOUR_IP:9090` (HTTP) 或 `https://YOUR_IP:9443` (HTTPS)
+          - **Secret**: （如已配置则填写）
+
+          ### 🔐 安全性
+          - 所有 APK 均使用加密密钥库签名
+          - 支持明文流量（usesCleartextTraffic）以兼容 HTTP 连接
+          EOF
+
+          gh release create "v${{ github.run_number }}" \
+            "apks/zashboard-v${{ steps.versions.outputs.zashboard }}-release.apk" \
+            "apks/metacubex-v${{ steps.versions.outputs.metacubex }}-release.apk" \
+            --target "${{ github.sha }}" \
+            --title "Android APKs Build ${{ github.run_number }}" \
+            --notes-file release_notes.md
