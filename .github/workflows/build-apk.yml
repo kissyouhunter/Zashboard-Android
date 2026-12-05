@@ -209,11 +209,12 @@ jobs:
         timeout-minutes: 15
 
       - name: Upload APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: zashboard-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+          compression-level: 0
 
   build-metacubex:
     name: Build MetaCubeX Android APK
@@ -417,11 +418,12 @@ jobs:
         timeout-minutes: 15
 
       - name: Upload APK
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v7
         with:
           name: metacubex-android-release
           path: android/app/build/outputs/apk/release/app-release.apk
           retention-days: 30
+          compression-level: 0
 
   create-release:
     name: Create GitHub Release
@@ -433,13 +435,13 @@ jobs:
 
     steps:
       - name: Download Zashboard APK
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: zashboard-android-release
           path: ./apks/zashboard
 
       - name: Download MetaCubeX APK
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@v8
         with:
           name: metacubex-android-release
           path: ./apks/metacubex
